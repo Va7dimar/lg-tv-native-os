@@ -23,6 +23,8 @@
 //        cam=fixture (a stand-in road-camera frame; shown only in daylight at the camera)
 //        room=music  np=demo|paused  beat=demo   (the music piece, #22)
 //        notice=morning  weather=fixture (Reykjavik's forecast of 15.11; feed=down for the last copy)
+//        living=fixture (aurora, K index and cloud of 1.1.2027; feed=down hides those layers)
+//        e.g. ?living=fixture&t=2027-01-01T08:00:00Z moon up, dark; t=2027-01-01T20:00:00Z aurora
 (function () {
   var q = location.search;
   function arg(name) { var m = new RegExp("[?&]" + name + "=([^&]*)").exec(q); return m ? decodeURIComponent(m[1]) : ""; }
@@ -151,6 +153,14 @@
       // feed=down: the helper could not reach the Met Office and answers with its last copy, 14 min old.
       return (arg("feed") === "down" ? "kind=last age=840\n" : "kind=fresh age=0\n") + fx.responseText;
     }
+    if (verb === "living" && w[1] === "sky") {
+      if (arg("living") !== "fixture") return "@aurora\nkind=none age=0\n@kp\nkind=none age=0\n@cloud\nkind=none age=0\n";
+      function fx(name) { var r = new XMLHttpRequest(); r.open("GET", "../tests/fixtures/" + name, false); r.send(); return r.responseText; }
+      var kind = arg("feed") === "down" ? "kind=last age=4000\n" : "kind=fresh age=0\n";
+      return "@aurora\n" + kind + fx("vedur-aurora-2027-01-01.xml") +
+        "@kp\n" + kind + fx("noaa-kp-2027-01-01.json") +
+        "@cloud\n" + kind + fx("vedur-cloud-2027-01-01.xml");
+    }
     if (verb === "morning" && w[1] === "weather") {
       // weather=fixture: Reykjavik's forecast of 15.11 (sets t to 07:40 local unless t is given);
       // feed=down: the helper's last copy, 14 min old; anything else: no forecast.
@@ -251,7 +261,7 @@
   var x = new XMLHttpRequest(); x.open("GET", "index.html", false); x.send();
   var m = /<div id="stage">([\s\S]*?)<\/div>\s*<script/.exec(x.responseText);
   document.getElementById("stage").innerHTML = m[1];
-  ["../preview/mock-apps.js", "logic.js", "config.js", "luna.js", "sky/satellite.min.js", "sky-logic.js", "overhead.js",
+  ["../preview/mock-apps.js", "logic.js", "living-logic.js", "config.js", "luna.js", "sky/satellite.min.js", "sky-logic.js", "overhead.js",
    "iceland/map.js", "iceland.js", "music-logic.js", "music.js", "home.js"].forEach(function (s) {
     var e = document.createElement("script"); e.src = s; e.async = false; document.body.appendChild(e);
   });

@@ -490,7 +490,8 @@ t("webcam: shown in daylight while the frame is young, with its credit", () => {
 });
 
 t("shield: none of its names blocks a host the Iceland room needs", () => {
-  const FEEDS = ["en.vedur.is", "vedur.is", "api.adsb.lol", "adsb.lol", "www.vegagerdin.is", "vegagerdin.is"];
+  const FEEDS = ["en.vedur.is", "vedur.is", "api.adsb.lol", "adsb.lol", "www.vegagerdin.is", "vegagerdin.is",
+    "xmlweather.vedur.is", "services.swpc.noaa.gov"];
   const names = fs.readFileSync(path.join(__dirname, "..", "app", "shield", "hosts.txt"), "utf8")
     .split(/\r?\n/).map(s => s.trim()).filter(s => s && s[0] !== "#");
   assert.strictEqual(names.length, 45);
