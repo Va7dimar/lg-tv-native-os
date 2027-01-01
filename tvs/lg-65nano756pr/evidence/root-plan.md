@@ -103,7 +103,7 @@ Do not treat "block updates" as a reason to install `03.53.46` first or later.
 
 The current method is described by its author as a LAN client that can show a **new pairing prompt** on the TV. An existing pairing for a different remote-control client does not automatically authorize a new unofficial tool, and pairing material must not be copied, committed, or reused for that purpose.
 
-The research box is on `172.30.0.2/24`. A route lookup for the previously recorded TV address `192.168.0.2` only showed the box default gateway (`via 172.30.0.1`). That is not evidence of LAN reachability to the living-room TV. No SSAP, pairing, or TV command was sent from the box during this research. **The box cannot reliably trigger anything on the TV.** Any future network action would have to originate on a machine that is actually on the home LAN (for example the owner's already-used Windows client). That is a topology fact, not permission to proceed.
+The research box is on `172.30.0.2/24`. A route lookup for the previously recorded TV address `<tv>` only showed the box default gateway (`via 172.30.0.1`). That is not evidence of LAN reachability to the living-room TV. No SSAP, pairing, or TV command was sent from the box during this research. **The box cannot reliably trigger anything on the TV.** Any future network action would have to originate on a machine that is actually on the home LAN (for example the owner's already-used Windows client). That is a topology fact, not permission to proceed.
 
 ## What would need the owner's hands and eyes (if anyone later proceeded)
 

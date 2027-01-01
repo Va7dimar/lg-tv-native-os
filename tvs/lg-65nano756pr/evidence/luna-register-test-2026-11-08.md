@@ -26,7 +26,7 @@ The lifecycle-2 launcher (`packaging/wayland-hello-launch.sh`) still logs to `/t
 
 ## Partial TV attempt (AC-009)
 
-AC-009 (`a60120fb-0764-4ced-812e-6326f8b62577`) was connected. At 22:02:27Z the TV at 192.168.0.2 answered ping (16-19 ms) and SSH (`Linux LGwebOSTV 4.4.84-723.kcl4tv.20`, `uname`/`date` only). No serial, nduid, or MAC values were collected.
+AC-009 (`a60120fb-0764-4ced-812e-6326f8b62577`) was connected. At 22:02:27Z the TV at `<tv>` answered ping (16-19 ms) and SSH (`Linux LGwebOSTV 4.4.84-723.kcl4tv.20`, `uname`/`date` only). No serial, nduid, or MAC values were collected.
 
 The lifecycle-2 IPK was copied to AC-009 `lgtv-root` and streamed to `/tmp/org.va7dimar.waylandhello_0.7.0_arm_lifecycle2.ipk`. `sha256sum` on the TV matched `40264851…abe84e3a7`.
 
@@ -53,8 +53,8 @@ A second script waited 10 s after remove before install. It was started from AC-
 
 - `appInstallService` serializes `dev/remove` and `dev/install`. Starting install before `NL_APP_REMOVED` is logged yields errorCode -5 "duplicate command…". A longer gap after remove, or waiting for that log line, is the likely fix for the next attempt.
 - `closeByAppId` is not allowed for `luna-send-pub`. `applicationmanager/close` was not tried against a running instance.
-- The TV dropping off 192.168.0.2 mid-retry is consistent with leaving that wifi or the set sleeping; it is not evidence about v0.7 itself.
+- The TV dropping off `<tv>` mid-retry is consistent with leaving that wifi or the set sleeping; it is not evidence about v0.7 itself.
 
 ## Next step
 
-When AC-009 can reach 192.168.0.2 again: wait until `NL_APP_REMOVED` (or ~10 s) after `dev/remove`, install the same lifecycle-2 IPK (hash above), launch, wait ~60 s, collect `/tmp/wh6.log` and LSM/SAM/`last_input_handler`/`registerApp` lines from `/var/log/messages`, then try `applicationmanager/close` (not `closeByAppId` via `luna-send-pub`). If `registerApp` fails or the ~31 s reclaim still happens, optionally install the heartbeat IPK. Do not merge PR #8 on this evidence alone.
+When AC-009 can reach `<tv>` again: wait until `NL_APP_REMOVED` (or ~10 s) after `dev/remove`, install the same lifecycle-2 IPK (hash above), launch, wait ~60 s, collect `/tmp/wh6.log` and LSM/SAM/`last_input_handler`/`registerApp` lines from `/var/log/messages`, then try `applicationmanager/close` (not `closeByAppId` via `luna-send-pub`). If `registerApp` fails or the ~31 s reclaim still happens, optionally install the heartbeat IPK. Do not merge PR #8 on this evidence alone.

@@ -18,7 +18,7 @@ through Homebrew `dev/install`.
 | Item | Value |
 | --- | --- |
 | When | 2026-11-13, about 20:00 Atlantic/Reykjavik |
-| TV | LG 65NANO756PR at LAN `192.168.0.8`, webOS 6.5.3 |
+| TV | LG 65NANO756PR at LAN `<tv>`, webOS 6.5.3 |
 | Build | PR #11 head `5148055`; lifecycle-2 IPK SHA256 `e940723ab82be2cebcd1e02639abdcf1317afba960524ebe4dd2a8069fef39dc` (SDK ELF `ef27b70f…`), box build hash-matched on the TV before install |
 | Install | `appInstallService/dev/remove`, then `dev/install` from `/tmp` |
 | Launch | `applicationmanager/launch` (SAM), app left to end itself at its 90 s safety cap |
