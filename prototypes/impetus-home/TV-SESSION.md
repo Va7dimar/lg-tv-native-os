@@ -463,7 +463,25 @@ The probe first; it reads only.
 - From the phone: MORNING shows the time and days; set a new time, it reads
   back; `Turn the morning view off` gives `OFF`.
 
-## 11. Write it down
+## 11. Living-room sky (#9; install, owner's yes)
+
+The moon needs no network. Aurora and cloud cover go through `impetus-ctl living sky`.
+
+- SSH, no install of a new helper first if 1.2.0 is already on: copy the new
+  helper to `/tmp` and run `sh /tmp/impetus-ctl living sky | head`. Three
+  sections, each `kind=fresh` or `kind=none`. Run it again within the hour:
+  the same copies, no second fetch. Cable out after the hour: `kind=last`.
+- The shield list still has no `vedur.is` or `swpc.noaa.gov` name.
+- On the living room at night with a moon up: the pale disc, phase readable
+  from the sofa, no green halo on it. The sun's path is unchanged.
+- With the fixture feeds (or a real answer): a faint grey lift when cloud
+  cover is high; a still green band when the night is dark, the grade is 2
+  or more, and the sky is not overcast. Nothing pulses.
+- Cable out, wait for the copies to age past an hour (or clear
+  `/tmp/impetus/living`): the band and the grey lift go, the sun and the moon
+  stay, keys still answer at once.
+
+## 12. Write it down
 
 One evidence note, `tvs/lg-65nano756pr/evidence/impetus-home-1.2-tv-run-<date>.md`,
 same shape as the photo-frame notes: the probe answer, each open question

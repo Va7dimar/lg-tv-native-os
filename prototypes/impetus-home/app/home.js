@@ -4,6 +4,7 @@
 (function () {
   "use strict";
   var L = window.ImpetusLogic, LUNA = window.ImpetusLuna, CFG = window.IMPETUS_CONFIG;
+  var SKY = window.ImpetusLiving;
   var ML = window.ImpetusMusicLogic, MUSIC = window.ImpetusMusic;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -27,6 +28,7 @@
   var phonesSig = null, armedPhone = null, armTimer = null;
   var MORNING_ASK = 600;      // a lost launch: the state's ask still counts this long
   var morningSeen = 0, morningTimer = null, weatherTimer = null, weatherReply = null, weatherBusy = 0;
+  var livingReply = null, livingBusy = 0, livingTimer = null;
 
   function every(seconds, fallback) { return (seconds || fallback) * 1000; }
   function noop() {}
@@ -52,10 +54,45 @@
 
   function hm(ms) { return L.formatClock(new Date(ms)); }
 
+  function drawSkyLayers(t) {
+    if (!SKY) return;
+    var layers = SKY.skyLayers(livingReply, t, L.sunAltitude(t));
+    $("cloudwash").setAttribute("opacity", layers.cloudOpacity);
+    $("aurora").setAttribute("opacity", layers.aurora ? layers.aurora.opacity : 0);
+    var moon = $("moon"), place = layers.moon;
+    if (!place) { moon.setAttribute("opacity", 0); return; }
+    moon.setAttribute("opacity", 0.92);
+    moon.removeAttribute("transform");
+    $("moonclip").setAttribute("cx", place.x.toFixed(1));
+    $("moonclip").setAttribute("cy", place.y.toFixed(1));
+    $("moondiscfill").setAttribute("cx", place.x.toFixed(1));
+    $("moondiscfill").setAttribute("cy", place.y.toFixed(1));
+    // The shade sits toward the dark limb: left when waxing, right when waning.
+    var shift = (place.waxing ? -1 : 1) * place.illum * 26;
+    $("moonshade").setAttribute("cx", (place.x + shift).toFixed(1));
+    $("moonshade").setAttribute("cy", place.y.toFixed(1));
+  }
+
+  function fetchLiving() {
+    if (!caps.exec || !SKY) return;
+    if (livingBusy && Date.now() - livingBusy < 30000) return;
+    var mine = livingBusy = Date.now();
+    LUNA.ctl(["living", "sky"]).then(function (text) {
+      return SKY.parseLivingReply(text, Date.now());
+    }, function () {
+      return { aurora: null, kp: null, cloud: null };
+    }).then(function (r) {
+      if (livingBusy === mine) livingBusy = 0;
+      livingReply = r;
+      if (room === "living") drawLiving();
+    });
+  }
+
   function drawLiving() {
     var now = new Date(), t = now.getTime();
     $("clock").textContent = L.formatClock(now);
     $("date").textContent = L.formatDate(now);
+    drawSkyLayers(t);
 
     var day = L.sunDay(now);
     var sun = $("sun"), glow = $("glow");
@@ -705,7 +742,7 @@
     clearInterval(stateTimer); clearInterval(stillTimer); clearInterval(engineTimer);
     clearInterval(noticeTimer); clearTimeout(idleTimer); clearTimeout(bedTimer);
     clearInterval(isleFetchTimer); clearInterval(isleAgeTimer); clearInterval(flightTimer); clearInterval(camTimer);
-    clearInterval(morningTimer); clearInterval(weatherTimer);
+    clearInterval(morningTimer); clearInterval(weatherTimer); clearInterval(livingTimer);
     if (next === "music") MUSIC.start(); else if (prev === "music") MUSIC.stop();
     // The scenes follow the hour of this visit; they stay put while the
     // room is open, so a boundary crossed mid-visit does not move a key.
@@ -749,6 +786,8 @@
       noticeTimer = setInterval(drawNotice, 500);
     } else {
       drawLiving();
+      fetchLiving();
+      livingTimer = setInterval(fetchLiving, 3600000);
     }
     paintFocus();
   }
@@ -851,6 +890,7 @@
     collect(); paintFocus();
     if (caps.exec) LUNA.ctl(["start", "target=" + CFG.appleTv.id]).then(noop, noop);
     sendBedtime(true);
+    if (room === "living") { fetchLiving(); livingTimer = setInterval(fetchLiving, 3600000); }
     arrive(launchParams());
     var m = /[?&]room=(control|engine|overhead|iceland|music)/.exec(location.search || "");
     if (m) setRoom(m[1], true);

@@ -47,6 +47,10 @@ button { font: inherit; color: inherit; border: 0; background: none; text-align:
 .arc { fill: none; stroke: var(--line); stroke-width: 1.5; }
 .travelled { fill: none; stroke: var(--text); stroke-width: 1.5; }
 .sun { fill: var(--text); }
+.cloudwash { fill: #E6EAF1; }
+.aurora { pointer-events: none; }
+.moon { fill: #E6EAF1; }
+.moonshade { fill: #000000; }
 .horizon { stroke: var(--line); stroke-width: 2; }
 
 .ground { position: absolute; left: 112px; top: 718px; }

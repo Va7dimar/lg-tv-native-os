@@ -46,6 +46,8 @@
 #                         when (local time, Monday is 1) and which forecast
 #   morning off | seen    no morning view | the view was shown, forget the ask
 #   morning weather       the Met Office forecast for the station (read only, no lock)
+#   living sky            moon needs no fetch; aurora, K index and cloud cover
+#                         for the living-room sky (read only, no lock, hourly)
 #   restore              the way back: scene off, shield off, phone server
 #                         and keeper stopped
 #   keeper | tick         the background loop, or one turn of it
@@ -1177,6 +1179,66 @@ morning_tick() {
   return 0
 }
 
+# ---------- living-room sky (#9): aurora, K index, cloud cover ----------
+# One fetch an hour at most. Each source is cached on its own in
+# $RUN/living. A failed fetch never holds the others. Read only, no lock.
+
+AURORA_URL=${IMPETUS_AURORA_URL:-https://xmlweather.vedur.is/aurora?op=xml&lang=en&type=index}
+KP_URL=${IMPETUS_KP_URL:-https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json}
+CLOUD_URL=${IMPETUS_CLOUD_URL:-https://xmlweather.vedur.is/?op_w=xml&type=forec&lang=en&view=xml&ids=1&params=N;W;T}
+LIVING_EVERY=${IMPETUS_LIVING_EVERY:-3600}
+
+# living_one <name> <file> <url> <mark>: fetch one source when the hour is
+# up, else answer from the copy. Prints the section body after the header.
+living_one() {
+  lo_name=$1; lo_file=$2; lo_url=$3; lo_mark=$4
+  lo_dir="$RUN/living"
+  lo_at=$(cat "$lo_dir/$lo_name.at" 2>/dev/null)
+  lo_ask=$(cat "$lo_dir/$lo_name.ask" 2>/dev/null)
+  lo_now=$(now)
+  if is_num "$lo_ask" && [ "$lo_now" -lt $((lo_ask + LIVING_EVERY)) ]; then
+    if [ -s "$lo_dir/$lo_file" ] && is_num "$lo_at"; then
+      if [ "$(cat "$lo_dir/$lo_name.ok" 2>/dev/null)" = 1 ] && [ $((lo_now - lo_at)) -le "$LIVING_EVERY" ]; then
+        echo "kind=fresh age=$((lo_now - lo_at))"
+      else
+        echo "kind=last age=$((lo_now - lo_at))"
+      fi
+      cat "$lo_dir/$lo_file"
+    else
+      echo "kind=none age=0"
+    fi
+    return 0
+  fi
+  echo "$lo_now" > "$lo_dir/$lo_name.ask"
+  if fetch_to "$lo_dir/$lo_name.new" "$lo_url" && grep -q "$lo_mark" "$lo_dir/$lo_name.new"; then
+    mv "$lo_dir/$lo_name.new" "$lo_dir/$lo_file"
+    echo "$lo_now" > "$lo_dir/$lo_name.at"
+    echo 1 > "$lo_dir/$lo_name.ok"
+    echo "kind=fresh age=0"
+    cat "$lo_dir/$lo_file"
+    return 0
+  fi
+  rm -f "$lo_dir/$lo_name.new"
+  echo 0 > "$lo_dir/$lo_name.ok"
+  lo_at=$(cat "$lo_dir/$lo_name.at" 2>/dev/null)
+  if [ -s "$lo_dir/$lo_file" ] && is_num "$lo_at"; then
+    echo "kind=last age=$((lo_now - lo_at))"
+    cat "$lo_dir/$lo_file"
+  else
+    echo "kind=none age=0"
+  fi
+}
+
+living_sky() {
+  mkdir -p "$RUN/living"
+  echo "@aurora"
+  living_one aurora aurora.xml "$AURORA_URL" "night_data"
+  echo "@kp"
+  living_one kp kp.json "$KP_URL" "Kp"
+  echo "@cloud"
+  living_one cloud cloud.xml "$CLOUD_URL" "<N>"
+}
+
 # morning weather: "kind=fresh|last|none age=<s>", then the Met Office's XML
 # forecast for the set station. Read only, no lock, as the Iceland feeds.
 morning_weather() {
@@ -1585,6 +1647,7 @@ case "$verb" in
   iceland) case "$1" in quakes) iceland_quakes ;; flights) iceland_flights ;; webcam) iceland_webcam ;; *) die iceland ;; esac ;;
   bedtime) bed_verb "$@" ;;
   morning) morning_verb "$@" ;;
+  living) case "$1" in sky) living_sky ;; *) die living ;; esac ;;
   open) open_app "$@" ;;
   standby)
     mkdir -p "$RUN"

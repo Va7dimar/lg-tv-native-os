@@ -1395,12 +1395,44 @@ is "phone: the time reached the TV" "$(st morningat)" 0645
 is "phone: the state shows it" "$(api op=state t=$tok | sed -n 's/^morningat=//p')" 0645
 is "phone: a bad time is refused" "$(api op=do t=$tok w=morning w=set w=at=2560)" "error=at"
 is "phone: the weather fetch is not a phone verb" "$(api op=do t=$tok w=morning w=weather)" "error=verb"
+is "phone: the living sky fetch is not a phone verb" "$(api op=do t=$tok w=living w=sky)" "error=verb"
 is "phone: morning seen is not a phone verb" "$(api op=do t=$tok w=morning w=seen)" "error=verb"
 is "phone: morning off" "$(api op=do t=$tok w=morning w=off)" "ok=1"
 is "phone: off reached the TV" "$(st morningat)" ""
 sh "$CTL" phone stop >/dev/null
 
 is "shield: no Met Office name is in the list" "$(grep -c -i 'vedur' "$HERE/../app/shield/hosts.txt")" 0
+is "shield: no NOAA name is in the list" "$(grep -c -i 'swpc.noaa.gov' "$HERE/../app/shield/hosts.txt")" 0
+
+# ---------- living sky (#9): aurora, K index, cloud cover ----------
+reset
+export IMPETUS_FETCHWAIT=2 IMPETUS_NOW=1798761600
+cp "$HERE/fixtures/vedur-aurora-2027-01-01.xml" "$STUB_TV/net.aurora"
+cp "$HERE/fixtures/noaa-kp-2027-01-01.json" "$STUB_TV/net.kp"
+cp "$HERE/fixtures/vedur-cloud-2027-01-01.xml" "$STUB_TV/net.cloud"
+out=$(sh "$CTL" living sky)
+is "living: aurora is fresh" "$(echo "$out" | sed -n '/^@aurora$/,/^@kp$/p' | sed -n '2p')" "kind=fresh age=0"
+is "living: kp is fresh" "$(echo "$out" | sed -n '/^@kp$/,/^@cloud$/p' | sed -n '2p')" "kind=fresh age=0"
+is "living: cloud is fresh" "$(echo "$out" | sed -n '/^@cloud$/,$p' | sed -n '2p')" "kind=fresh age=0"
+yes "living: the aurora body is the fixture" grep -q 'activity_forecast>3' "$RUN/living/aurora.xml"
+is "living: the three fixed addresses are fetched" "$(calls 'fetch curl https://xmlweather.vedur.is/aurora?op=xml&lang=en&type=index')" 1
+is "living: NOAA K index is fetched" "$(calls 'fetch curl https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json')" 1
+is "living: Reykjavik cloud cover is fetched" "$(calls 'fetch curl https://xmlweather.vedur.is/?op_w=xml&type=forec&lang=en&view=xml&ids=1&params=N;W;T')" 1
+no "living: no lock is left or taken" held
+: > "$STUB_TV/calls"
+export IMPETUS_NOW=1798761600
+out=$(IMPETUS_NOW=$((1798761600 + 600)) sh "$CTL" living sky)
+is "living: within the hour, aurora stays fresh from the copy" "$(echo "$out" | sed -n '/^@aurora$/,/^@kp$/p' | sed -n '2p')" "kind=fresh age=600"
+is "living: within the hour, nothing is fetched again" "$(calls 'fetch ')" 0
+rm -f "$STUB_TV/net.aurora" "$STUB_TV/net.kp" "$STUB_TV/net.cloud" "$STUB_TV/net.page"
+export IMPETUS_NOW=$((1798761600 + 3700))
+out=$(sh "$CTL" living sky)
+is "living: after the hour, no network gives the last aurora" "$(echo "$out" | sed -n '/^@aurora$/,/^@kp$/p' | sed -n '2p')" "kind=last age=3700"
+is "living: after the hour, no network gives the last cloud" "$(echo "$out" | sed -n '/^@cloud$/,$p' | sed -n '2p')" "kind=last age=3700"
+rm -rf "$RUN/living"
+is "living: nothing kept and no network is none" "$(sh "$CTL" living sky | grep -c 'kind=none age=0')" 3
+refused "living without sky" living living
+refused "an unknown living word" living living moon
 
 echo "$n checks, $failed failed"
 [ "$failed" = 0 ]

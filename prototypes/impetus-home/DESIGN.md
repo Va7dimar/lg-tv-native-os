@@ -34,6 +34,22 @@ for the frame".
   line).
 - **Motion.** Still. The sun moves at the speed of the real sun; the redraw is
   once a minute. Nothing floats or pulses.
+- **The moon** (#9). Computed on the TV like the sun, for Reykjavík, no
+  network. When it is above the horizon and more than a thin crescent, a pale
+  disc sits on its own rise-to-set span, left at rise and right at set, with
+  the unlit limb darkened. No halo: the sun stays the one green thing.
+- **Cloud cover and aurora** (#9). Side layers, never something the room is
+  built around. `impetus-ctl living sky` (read only, no lock) fetches at most
+  once an hour, cached in `/tmp/impetus/living`: the Met Office aurora index
+  (`xmlweather.vedur.is/aurora`), NOAA's planetary K index
+  (`services.swpc.noaa.gov`), and Reykjavík cloud cover (`xmlweather.vedur.is`,
+  station 1, field `N`). No key and no account. Cloud cover lifts the black
+  sky toward a faint grey; tonight's aurora is a still green band above the
+  horizon when the sun is at least 6° down, the grade is 2 or more (or Kp 4
+  when the Met Office night has no grade), and cloud cover is 70 % or less.
+  A fetch that fails, a copy older than an hour, or no exec: those layers
+  are simply not drawn. The sky is then the sun and the moon. The page never
+  waits on a fetch before drawing or before a key.
 
 ## Room 2: the control room
 
@@ -157,7 +173,7 @@ should drive the control room's main actions without an app install.
 ## Overhead (issue #23)
 
 What is over the house right now: the ISS, the Starlink trains, the planes.
-Machines only; moon, aurora and weather are #9. The door OVERHEAD sits in
+Machines only; moon, aurora and weather stay in the living room (#9). The door OVERHEAD sits in
 the control room above ENGINE ROOM; the room rises from below (`body.up`),
 as the engine room turns in from the side. BACK returns to the control room.
 
@@ -345,7 +361,7 @@ The page cannot change the TV by itself, so the work is split in three:
 | Part | File | Runs as | Does |
 |---|---|---|---|
 | Page | `app/*.js` | the web app | draws the rooms, decides nothing about the TV |
-| Helper | `app/bin/impetus-ctl` | root, one call at a time through Homebrew Channel's exec service | a fixed list of verbs: `probe`, `start`, `state`, `still`, `scene`, `sleep`, `shield`, `spotify`, `engine`, `iceland`, `open`, `standby`, `phone`, `restore` |
+| Helper | `app/bin/impetus-ctl` | root, one call at a time through Homebrew Channel's exec service | a fixed list of verbs: `probe`, `start`, `state`, `still`, `scene`, `sleep`, `shield`, `spotify`, `engine`, `iceland`, `living`, `open`, `standby`, `phone`, `restore` |
 | Keeper | `impetus-ctl keeper` | root, one background loop | the timed jobs: sleep timer, SUN MODE, scene end, the music piece, last-seen still, shield and phone server after a restart |
 | Phone door | `app/bin/impetus-phone` | root, as CGI under the phone server | pairing, tokens, and the phone's allowed verbs, handed to the helper |
 
@@ -517,10 +533,9 @@ launcher, and the side-feature connections panel held the second-best spot.
   panel.
 - Icelandic labels (owner: English names).
 - Parked as issues, not built: your TV day (a timeline), remote keys as direct
-  doors, the room learning the hour from that timeline, aurora and weather in
-  the sky, Bluetooth headphones, Apple TV wake and sleep (CEC), Apple TV app
-  control (pyatv). The control room already follows the hour by a rule in
-  `config.js` (#8).
+  doors, the room learning the hour from that timeline, Bluetooth
+  headphones, Apple TV wake and sleep (CEC), Apple TV app control (pyatv). The
+  control room already follows the hour by a rule in `config.js` (#8).
 
 ## Music made visible (#22, built host-side 2026-11-15)
 

@@ -14,5 +14,12 @@ while [ $# -gt 0 ]; do
 done
 echo "fetch $(basename "$0") $url" >> "$STUB_TV/calls"
 [ -e "$STUB_TV/net.hang" ] && exec sleep 30
-[ -r "$STUB_TV/net.page" ] || exit 7
-cat "$STUB_TV/net.page" > "$out"
+# Living-room sky (#9): one file per source when the test set it.
+page=$STUB_TV/net.page
+case "$url" in
+  *xmlweather.vedur.is/aurora*) [ -r "$STUB_TV/net.aurora" ] && page=$STUB_TV/net.aurora ;;
+  *noaa-planetary-k-index.json*) [ -r "$STUB_TV/net.kp" ] && page=$STUB_TV/net.kp ;;
+  *params=N*) [ -r "$STUB_TV/net.cloud" ] && page=$STUB_TV/net.cloud ;;
+esac
+[ -r "$page" ] || exit 7
+cat "$page" > "$out"

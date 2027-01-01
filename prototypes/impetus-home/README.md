@@ -1,7 +1,8 @@
 # Impetus Home
 
 A Home for a rooted LG webOS 6 TV, built as a web app: a **living room** at
-rest (the sun's real path over Reykjavík, a clock), a **control room** on any
+rest (the sun's real path over Reykjavík, the moon, a clock; aurora and cloud
+cover when the hourly fetch answers), a **control room** on any
 key (the Apple TV door with a live still, shortcuts, apps, scenes) and an
 **engine room** behind a door (vitals, who the TV talks to, the log, a shield
 against LG's own ad and tracking hosts).
@@ -46,6 +47,7 @@ Enter (OK) and Backspace or Escape (BACK) drive it. The TV is a stand-in
 | `room=overhead` | opens the overhead room (#23); `t=2026-11-16T19:58:30Z` is mid-pass |
 | `sky=down` | the orbit and plane feeds are down |
 | `place=none` | no home position set (central Reykjavík) |
+| `living=fixture` | living-room aurora, K index and cloud of 1.1.2027; `feed=down` hides those layers. Try `t=2027-01-01T08:00:00Z` (moon up) or `t=2027-01-01T20:00:00Z` (aurora) |
 
 The phone remote's page: `http://localhost:8765/preview/phone.html` at phone
 width (e.g. 390×844), with `paired=1`, `scene=`, `shield=on`, `caps=`,
@@ -55,9 +57,10 @@ that hour).
 ## Test
 
 ```sh
-node tests/test_logic.js      # the page's logic: 68 tests
-node tests/test_music.js      # the music piece's logic and its scene words: 23 tests
-sh tests/test_ctl.sh          # the root helper against a stand-in TV: 577 checks
+node tests/test_logic.js      # the page's logic
+node tests/test_living.js     # the living-room sky: moon, aurora, cloud (#9)
+node tests/test_music.js      # the music piece's logic and its scene words
+sh tests/test_ctl.sh          # the root helper against a stand-in TV
 python tests/test_ipk.py      # the package: layout, line ends, modes, same bytes twice
 ```
 
@@ -99,7 +102,7 @@ Ideas that were wanted and parked, one issue each:
 | Your TV day: a timeline of what was on | [#6](https://github.com/Va7dimar/lg-tv-native-os/issues/6) |
 | Remote keys as direct doors | [#7](https://github.com/Va7dimar/lg-tv-native-os/issues/7) |
 | The control room follows the hour | [#8](https://github.com/Va7dimar/lg-tv-native-os/issues/8) |
-| Moon, aurora and weather in the sky | [#9](https://github.com/Va7dimar/lg-tv-native-os/issues/9) |
+| Moon, aurora and weather in the sky | [#9](https://github.com/Va7dimar/lg-tv-native-os/issues/9) (built host-side) |
 | Sound to Bluetooth headphones | [#10](https://github.com/Va7dimar/lg-tv-native-os/issues/10) |
 | Wake and sleep the Apple TV over HDMI-CEC | [#11](https://github.com/Va7dimar/lg-tv-native-os/issues/11) |
 | Apple TV app control and now playing | [#12](https://github.com/Va7dimar/lg-tv-native-os/issues/12) |
@@ -109,7 +112,7 @@ Ideas that were wanted and parked, one issue each:
 
 | Path | Holds |
 |---|---|
-| `app/` | the web app: `index.html`, `home.css`, `home.js` (rooms and keys), `logic.js` (pure functions), `luna.js` (the TV's services), `config.js`, `music.js` and `music-logic.js` (the music piece, #22) |
+| `app/` | the web app: `index.html`, `home.css`, `home.js` (rooms and keys), `logic.js` (pure functions), `living-logic.js` (the moon and the sky layers, #9), `luna.js` (the TV's services), `config.js`, `music.js` and `music-logic.js` (the music piece, #22) |
 | `app/bin/impetus-ctl` | the root helper and the keeper |
 | `app/bin/shield-count.js` | counts calls the shield stopped |
 | `app/iceland/` | the Iceland room's map, generated (coast CC BY 4.0, see `LICENSE-map.txt`) |

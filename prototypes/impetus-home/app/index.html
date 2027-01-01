@@ -19,13 +19,25 @@
           <stop offset="0.35" stop-color="#2C8C86" stop-opacity="0.22"/>
           <stop offset="1" stop-color="#2C8C86" stop-opacity="0"/>
         </radialGradient>
+        <linearGradient id="auroraWash" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1FB487" stop-opacity="0"/>
+          <stop offset="0.55" stop-color="#1FB487" stop-opacity="0.55"/>
+          <stop offset="1" stop-color="#2C8C86" stop-opacity="0.15"/>
+        </linearGradient>
         <clipPath id="above"><rect x="0" y="0" width="1920" height="690"/></clipPath>
+        <clipPath id="moondisc"><circle id="moonclip" cx="0" cy="0" r="13"/></clipPath>
       </defs>
       <g clip-path="url(#above)">
+        <rect id="cloudwash" class="cloudwash" x="0" y="0" width="1920" height="690" opacity="0"/>
+        <ellipse id="aurora" class="aurora" cx="960" cy="640" rx="980" ry="90" fill="url(#auroraWash)" opacity="0"/>
         <path id="arc" class="arc" d=""/>
         <path id="travelled" class="travelled" d=""/>
         <circle id="glow" r="150" fill="url(#halo)"/>
         <circle id="sun" class="sun" r="11"/>
+        <g id="moon" clip-path="url(#moondisc)" opacity="0">
+          <circle id="moondiscfill" class="moon" cx="0" cy="0" r="13"/>
+          <circle id="moonshade" class="moonshade" cx="0" cy="0" r="13"/>
+        </g>
       </g>
       <line class="horizon" x1="0" y1="691" x2="1920" y2="691"/>
     </svg>
@@ -245,6 +257,7 @@
 
 </div>
 <script src="logic.js"></script>
+<script src="living-logic.js"></script>
 <script src="config.js"></script>
 <script src="luna.js"></script>
 <script src="sky/satellite.min.js"></script>
