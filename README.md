@@ -47,7 +47,7 @@ These results establish behavior on this TV, not compatibility with other models
 
 ### 1. Build and test off-TV
 
-Run on your development machine, from the repository root. Host tests need GCC and Python 3 and use a mock compositor; no TV is needed.
+Run on your development machine, from the repository root. Host tests need GCC and Python 3 and use a mock compositor; no TV is needed. GitHub Actions runs the same host tests on pull requests and on pushes to `main` (see [`.github/workflows/host-tests.yml`](.github/workflows/host-tests.yml)). TV probes and the LAN remote helper stay off CI.
 
 ```sh
 cd prototypes/wayland-hello
