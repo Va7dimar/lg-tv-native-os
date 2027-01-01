@@ -152,7 +152,7 @@
     var box = $("scenes");
     box.innerHTML = "";
     sceneKeys = [];
-    (CFG.scenes || []).forEach(function (scene) {
+    L.scenesForHour(CFG.scenes, CFG.hour, Date.now()).forEach(function (scene) {
       if (sceneKeys.length >= 3 || !L.sceneWords(scene, sceneCtx())) return;
       var b = key("scene", function () { return pressScene(scene); });
       var st = span("state", "");
@@ -707,6 +707,9 @@
     clearInterval(isleFetchTimer); clearInterval(isleAgeTimer); clearInterval(flightTimer); clearInterval(camTimer);
     clearInterval(morningTimer); clearInterval(weatherTimer);
     if (next === "music") MUSIC.start(); else if (prev === "music") MUSIC.stop();
+    // The scenes follow the hour of this visit; they stay put while the
+    // room is open, so a boundary crossed mid-visit does not move a key.
+    if (next === "control") renderScenes();
     collect();
     if (next === "control") {
       // Arriving from the living room lands on APPLE TV; coming back out of

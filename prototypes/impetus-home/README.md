@@ -28,7 +28,7 @@ Enter (OK) and Backspace or Escape (BACK) drive it. The TV is a stand-in
 
 | Query | Does |
 |---|---|
-| `t=2026-11-14T21:10:00Z` | sets the clock (the sun follows) |
+| `t=2026-11-14T21:10:00Z` | sets the clock (the sun follows). The control room's scenes follow that hour (#8): evening `t=2026-11-14T21:10:00Z`, late night `t=2026-11-14T23:10:00Z`, morning `t=2026-11-15T10:30:00Z` |
 | `room=control`, `room=engine` or `room=iceland` | opens in that room |
 | `quakes=fixture` | Iceland gets the 15.11.2026 list (clock set to 00:20 UTC unless `t` is given); without it the feed has nothing yet |
 | `feed=down` | the helper has only its last copy: the quiet `feed down since` line |
@@ -48,13 +48,14 @@ Enter (OK) and Backspace or Escape (BACK) drive it. The TV is a stand-in
 | `place=none` | no home position set (central Reykjavík) |
 
 The phone remote's page: `http://localhost:8765/preview/phone.html` at phone
-width (e.g. 390×844), with `paired=1`, `scene=`, `shield=on`, `caps=` and
-`tv=down` (the TV does not answer).
+width (e.g. 390×844), with `paired=1`, `scene=`, `shield=on`, `caps=`,
+`tv=down` (the TV does not answer) and `t=` (the clock, so the scenes follow
+that hour).
 
 ## Test
 
 ```sh
-node tests/test_logic.js      # the page's logic: 64 tests
+node tests/test_logic.js      # the page's logic: 68 tests
 node tests/test_music.js      # the music piece's logic and its scene words: 23 tests
 sh tests/test_ctl.sh          # the root helper against a stand-in TV: 577 checks
 python tests/test_ipk.py      # the package: layout, line ends, modes, same bytes twice
@@ -85,8 +86,8 @@ No LG SDK. The same files always give the same bytes.
 ## Make it yours
 
 `app/config.js` is the one file to edit: the focal door, shortcuts, scenes,
-app order, hidden apps and short names. `app/shield/hosts.txt` is the shield's
-list, one host per line.
+the hour rules that reorder those scenes, app order, hidden apps and short
+names. `app/shield/hosts.txt` is the shield's list, one host per line.
 
 ## Next
 

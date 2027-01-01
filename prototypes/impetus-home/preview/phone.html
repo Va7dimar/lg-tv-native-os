@@ -14,9 +14,15 @@
 // stands in for bin/impetus-phone. Open at phone width (e.g. 390x844).
 // Query: paired=1 (start paired)  scene=<id>  shield=on  caps=<names off>  tv=down
 //        morning=on (a morning time already set on the TV)
+//        t=<ISO time> sets the clock, so the scenes follow that hour (#8)
 (function () {
   var q = location.search;
   function arg(name) { var m = new RegExp("[?&]" + name + "=([^&]*)").exec(q); return m ? decodeURIComponent(m[1]) : ""; }
+  var at = arg("t");
+  if (at) { var fixed = new Date(at).getTime(), base = Date.now(), RD = Date;
+    window.Date = function (a, b, c, d, e, f, g) { if (arguments.length === 0) return new RD(fixed + (RD.now() - base)); return arguments.length === 1 ? new RD(a) : new RD(a, b, c || 1, d || 0, e || 0, f || 0, g || 0); };
+    window.Date.now = function () { return fixed + (RD.now() - base); }; window.Date.prototype = RD.prototype;
+    window.Date.UTC = RD.UTC; window.Date.parse = RD.parse; }
   try { if (arg("paired") === "1") localStorage.setItem("impetus.phone.token", "0123456789abcdef0123456789abcdef");
         else localStorage.removeItem("impetus.phone.token"); } catch (e) {}
   var off = arg("caps").split(",");

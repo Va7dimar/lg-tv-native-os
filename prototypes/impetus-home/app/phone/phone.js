@@ -153,7 +153,7 @@
     var box = $("scenes");
     box.innerHTML = "";
     sceneKeys = [];
-    (CFG.scenes || []).forEach(function (scene) {
+    L.scenesForHour(CFG.scenes, CFG.hour, Date.now()).forEach(function (scene) {
       if (sceneKeys.length >= 3 || !L.sceneWords(scene, sceneCtx())) return;
       var b = key("scene", function () { return pressScene(scene); });
       var st = span("state", "");
