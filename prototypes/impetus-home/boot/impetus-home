@@ -65,6 +65,8 @@ open_ours() {
   oo_n=$((oo_n + 1))
   if [ "$oo_n" -gt "$BURST" ]; then echo $((oo_now + REST)) > "$RESTFILE"; rm -f "$COUNTFILE"; return; fi
   echo "$oo_start $oo_n" > "$COUNTFILE"
+  # Pause can land after the check at the top of this turn.
+  [ -e "$PAUSE" ] && return
   luna-send -n 1 "$SAM/launch" "{\"id\":\"$APP\"}" >/dev/null 2>&1
 }
 

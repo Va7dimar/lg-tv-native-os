@@ -8,7 +8,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 CTL="$HERE/../app/bin/impetus-ctl"
 W=$(mktemp -d)
 FAKE=
-trap 'kill "$FAKE" 2>/dev/null; sh "$CTL" restore >/dev/null 2>&1; rm -rf "$W"' EXIT
+trap 'stop_hooks; kill "$FAKE" 2>/dev/null; sh "$CTL" restore >/dev/null 2>&1; rm -rf "$W"' EXIT
 
 export STUB_TV="$W/tv" IMPETUS_RUN="$W/run" IMPETUS_KEEP="$W/keep"
 export IMPETUS_ETC_HOSTS="$W/etc-hosts" IMPETUS_HBC_HOSTS="$W/hbc-hosts" IMPETUS_MOUNTINFO="$W/mountinfo"
@@ -36,9 +36,25 @@ held() { [ -L "$RUN/lock" ] || [ -d "$RUN/lock" ]; }
 settle() { sleep 0.3; wait_for '! held'; }
 # The app in front, as the TV and the keeper's follower both see it.
 tv_front() { echo "$1" > "$STUB_TV/front"; echo "$1" > "$RUN/front"; }
+# The boot hook starts a watcher and a wake loop. Killing only the pid file
+# leaves the wake loop, and a killed watcher can leave its subscription child.
+hook_pids() { ps -eo pid=,args= | awk '$NF ~ /\/boot\/impetus-home$/ { print $1 }'; }
+# A subshell, so the recursive call cannot overwrite this pid: POSIX sh has no locals.
+kill_tree() (
+  kt_pid=$1
+  for kt_c in $(ps -eo pid=,ppid= | awk -v p="$kt_pid" '$2 == p { print $1 }'); do
+    kill_tree "$kt_c"
+  done
+  kill "$kt_pid" 2>/dev/null
+)
+stop_hooks() {
+  for sh_p in $(hook_pids); do kill_tree "$sh_p"; done
+  wait_for '[ -z "$(hook_pids)" ]'
+}
 # A fresh TV. A sleeping process stands in for the keeper, so the helper does
 # not start a real one and every turn of it is run by hand with `tick`.
 reset() {
+  stop_hooks
   kill "$FAKE" 2>/dev/null
   rm -rf "$RUN" "$KEEP" "$STUB_TV"
   mkdir -p "$RUN" "$STUB_TV"
@@ -181,7 +197,9 @@ is "sleep: power-off is asked once" "$(calls tvpower/power/)" "$c"
 # ---------- MUSIC: screen off, sound on ----------
 reset
 out=$(IMPETUS_NOW=30000 sh "$CTL" scene on id=music launch=spotify-beehive screenoff=20)
-wait_for '[ -s "$RUN/screenoff.at" ]'; settle
+wait_for '[ -s "$RUN/screenoff.at" ]'
+# screenoff.at is written before the launch; wait until Spotify is actually in front.
+wait_for '[ "$(cat "$STUB_TV/front")" = spotify-beehive ]'; settle
 is "music: Spotify is opened" "$(cat "$STUB_TV/front")" spotify-beehive
 is "music: the screen-off hour is set" "$(st screenoff)" 30020
 is "music: a toast says so" "$(calls 'Screen off in 20 seconds')" 1
@@ -193,7 +211,8 @@ is "music: the screen goes off" "$(calls turnOffScreen)" 1
 is "music: with nothing to undo the scene is over" "$(st scene)" ""
 reset
 IMPETUS_NOW=30000 sh "$CTL" scene on id=music launch=spotify-beehive screenoff=20 >/dev/null
-wait_for '[ -s "$RUN/screenoff.at" ]'; settle
+wait_for '[ -s "$RUN/screenoff.at" ]'
+wait_for '[ "$(cat "$STUB_TV/front")" = spotify-beehive ]'; settle
 tv_front netflix
 IMPETUS_NOW=30021 sh "$CTL" tick >/dev/null
 is "music: the screen stays on when another app is in front" "$(calls turnOffScreen)" 0
@@ -669,15 +688,22 @@ yes "boot hook: Impetus closing over and over ends in a rest" wait_for '[ -s "$W
 is "boot hook: 5 reopenings before the rest, no more" "$(calls "\"id\":\"$US\"")" 5
 sh "$HOOK"
 is "boot hook: a second run keeps the first watcher" "$(cat "$W/hook.pid")" "$hp"
-kill "$hp" 2>/dev/null
+stop_hooks
 # Paused: stock Home is left alone.
 reset
 : > "$W/pause"; rm -f "$W/hook.pid" "$W/hook.pid.rest" "$W/hook.pid.count"
 echo '{"appId":"com.webos.app.home","returnValue":true}' > "$STUB_TV/sub.lines"
 sh "$HOOK"
-wait_for '[ -s "$W/hook.pid" ]'; sleep 1
+wait_for '[ -s "$W/hook.pid" ]'
+# The pid file is written before the watcher looks at the TV. Wait until it
+# has subscribed, then until that turn has had time to open Impetus if it would.
+wait_for '[ "$(calls getForegroundAppInfo)" -ge 1 ]'
+i=0; while [ "$i" -lt 10 ]; do
+  [ "$(calls applicationmanager/launch)" = 0 ] || break
+  sleep 0.1; i=$((i + 1))
+done
 is "boot hook: paused, it opens nothing" "$(calls applicationmanager/launch)" 0
-kill "$(cat "$W/hook.pid")" 2>/dev/null
+stop_hooks
 # A wake: the TV shows its last input and stock Home never comes up. The
 # hook opens Impetus once when it starts; a wake is one opening more.
 export IMPETUS_HOOK_WAKE=0 IMPETUS_HOOK_LOG="$W/tvlog"
@@ -696,19 +722,19 @@ Suspend
 Active" '{"old":"Suspend","new":"Active","PowerOnReason":"remoteKey"}'
 yes "boot hook: a wake by the TV's remote opens Impetus" wait_for '[ "$(calls "\"id\":\"$US\"")" -ge 2 ]'
 is "boot hook: once per wake" "$(calls "\"id\":\"$US\"")" 2
-kill "$(cat "$W/hook.pid")" 2>/dev/null
+stop_hooks
 wake_run "Active
 Suspend
 Active" '{"old":"Suspend","new":"Active","PowerOnReason":"hdmiCec"}'
 sleep 1
 is "boot hook: a wake by another device leaves it in front" "$(calls applicationmanager/launch)" 1
-kill "$(cat "$W/hook.pid")" 2>/dev/null
+stop_hooks
 wake_run "Active
 Screen Off
 Active" '{"old":"Screen Off","new":"Active"}'
 sleep 1
 is "boot hook: the screen coming back on is not a wake" "$(calls applicationmanager/launch)" 1
-kill "$(cat "$W/hook.pid")" 2>/dev/null
+stop_hooks
 
 # ---------- iceland quakes: the Met Office feed, read only ----------
 reset
@@ -1188,7 +1214,8 @@ refused "the piece after 601 s" piece scene on id=music piece=601
 refused "the piece with a leading zero" piece scene on id=music piece=020
 reset
 IMPETUS_NOW=40000 sh "$CTL" scene on id=music launch=spotify-beehive piece=20 screenoff=20 >/dev/null
-wait_for '[ -s "$RUN/piece.at" ]'; settle
+wait_for '[ -s "$RUN/piece.at" ]'
+wait_for '[ "$(cat "$STUB_TV/front")" = spotify-beehive ]'; settle
 is "piece: Spotify is opened" "$(cat "$STUB_TV/front")" spotify-beehive
 is "piece: the hour is set" "$(st piece)" 40020
 is "piece: it takes the place of the dark screen" "$(st screenoff)" ""
@@ -1205,7 +1232,8 @@ IMPETUS_NOW=40030 sh "$CTL" tick >/dev/null
 is "piece: not opened again" "$(calls '"show":"music"')" 1
 reset
 IMPETUS_NOW=40000 sh "$CTL" scene on id=music launch=spotify-beehive piece=20 >/dev/null
-wait_for '[ -s "$RUN/piece.at" ]'; settle
+wait_for '[ -s "$RUN/piece.at" ]'
+wait_for '[ "$(cat "$STUB_TV/front")" = spotify-beehive ]'; settle
 tv_front netflix
 IMPETUS_NOW=40021 sh "$CTL" tick >/dev/null
 is "piece: not over another app in front" "$(calls '"show":"music"')" 0
