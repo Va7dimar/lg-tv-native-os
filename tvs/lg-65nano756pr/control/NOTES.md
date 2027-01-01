@@ -1,6 +1,6 @@
 # LG 65NANO756PR remote via AC-009 (machine a60120fb-0764-4ced-812e-6326f8b62577)
 Canonical notes + menu map live on AC-009: %LOCALAPPDATA%\LGTVRemote\README.md
-- Helper: tvs/lg-65nano756pr/control/lgtv.ps1 (saved key client-key-remote.txt; LGKEYS, LGREAD=1, LGPAIR=1 only for deliberate pairing)
+- Helper: tvs/lg-65nano756pr/control/lgtv.ps1 (pass `-TvIp` with the TV's current LAN address; saved key client-key-remote.txt; LGKEYS, LGREAD=1, LGPAIR=1 only for deliberate pairing)
 - Allowed: buttons, read backlight/contrast/brightness/color/energySaving, foreground app. Denied: picture writes, screenshots, launch.
 - Menu path: MENU > All Settings > Picture > (RIGHT,DOWN,DOWN,ENTER) Advanced Settings > Brightness > Panel Brightness/Adjust Contrast/Screen Brightness/Auto Dynamic Contrast/Gamma/Black Level
 - 02:39: ENTER,LEFT on Panel Brightness gave no readback change (100). Unverified.

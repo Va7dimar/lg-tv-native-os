@@ -12,8 +12,8 @@ Homebrew Channel present and Root status "ok".
 - Repositories: https://repo.webosbrew.org (Default) + Extra non-free software
 
 ## How to connect (from owner's PC on the same LAN)
-- TV LAN IP (DHCP, may change): 192.168.0.2
-- Command: `ssh root@192.168.0.2`
+- TV LAN IP (DHCP, may change): `<tv>`
+- Command: `ssh root@<tv>`
 - Host key: ED25519, already added to PC known_hosts on first connect.
 - Login: user `root`. Default-password login is in effect (webosbrew warns the system
   is using a default password). Prompt lands at `root@LGwebOSTV:~#`.
@@ -29,5 +29,5 @@ guaranteed. All current work is READ-ONLY inventory. No writes to system regions
 no flashing, until a verified boot route + independent recovery exist and owner decides.
 
 ## Secrets
-TV serial / MAC / any keys stay OUT of this repo. IP above is a private-LAN DHCP
-address only.
+TV serial / MAC / any keys stay OUT of this repo. The TV LAN address is recorded
+only as `<tv>`.
