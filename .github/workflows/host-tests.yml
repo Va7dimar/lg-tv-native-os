@@ -51,6 +51,7 @@ jobs:
         working-directory: prototypes/impetus-home
         run: |
           node tests/test_logic.js
+          node tests/test_living.js
           node tests/test_music.js
           sh tests/test_ctl.sh
           python3 tests/test_ipk.py
