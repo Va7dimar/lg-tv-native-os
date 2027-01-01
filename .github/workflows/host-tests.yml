@@ -1,0 +1,72 @@
+# Host-side tests only. Nothing here talks to a TV or the LAN.
+#
+# Runs:
+#   prototypes/impetus-home  node/sh/python host tests (stand-in TV stubs)
+#   prototypes/wayland-hello make test (mock compositor)
+#
+# Does not run (need the physical TV, LAN, or owner session):
+#   prototypes/impetus-home/scripts/probe_phone.sh
+#   prototypes/impetus-home/scripts/probe_sound.sh
+#   prototypes/impetus-home/scripts/probe_wake.sh
+#   tvs/lg-65nano756pr/control/lgtv.ps1
+#   prototypes/wayland-hello make sdk-abi / SDK fetch (pinned SDK download)
+#
+# tooling/tests is host-side and synthetic, but it is not in this job:
+# several modules still pass tarfile stream=True, which CPython 3.12 rejects,
+# and isolation cases need bubblewrap. Track that separately from issue #16.
+
+name: Host tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  host-tests:
+    name: Host tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install host test packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc make binutils libwayland-client0
+
+      - name: Show toolchain
+        run: |
+          node --version
+          python3 --version
+          command -v dash
+          gcc --version | head -n 1
+
+      - name: Impetus Home host tests
+        working-directory: prototypes/impetus-home
+        run: |
+          node tests/test_logic.js
+          node tests/test_music.js
+          sh tests/test_ctl.sh
+          python3 tests/test_ipk.py
+
+      - name: wayland-hello host tests
+        working-directory: prototypes/wayland-hello
+        run: make test
+
+      - name: Skipped TV and LAN checks
+        run: |
+          echo "Skipped (physical TV or LAN):"
+          echo "  prototypes/impetus-home/scripts/probe_phone.sh"
+          echo "  prototypes/impetus-home/scripts/probe_sound.sh"
+          echo "  prototypes/impetus-home/scripts/probe_wake.sh"
+          echo "  tvs/lg-65nano756pr/control/lgtv.ps1"
+          echo "Skipped (SDK download / ARM ABI, not a host unit test):"
+          echo "  prototypes/wayland-hello make sdk-abi"
+          echo "Not run (tooling suite currently fails on this runner Python):"
+          echo "  python3 -m unittest discover -s tooling/tests"

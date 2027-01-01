@@ -1,4 +1,4 @@
-param([string]$TvIp="192.168.0.2")
+param([Parameter(Mandatory=$true)][string]$TvIp)
 $ErrorActionPreference="Stop"
 $dir="$env:LOCALAPPDATA\LGTVRemote"; $keyFile="$dir\client-key-remote.txt"
 [Net.ServicePointManager]::ServerCertificateValidationCallback={$true}
