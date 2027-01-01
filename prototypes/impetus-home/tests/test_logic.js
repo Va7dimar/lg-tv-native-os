@@ -531,6 +531,96 @@ t("the shipped config: the bedtime nudge offers a scene that exists", () => {
   assert.ok(c.scenes.some(s => s.id === c.bedtime.scene));
 });
 
+// ---------- The control room follows the hour (#8) ----------
+const hourScenes = [{ id: "film" }, { id: "music" }, { id: "winddown" }];
+const hourRules = {
+  morningUntil: "12:00", lateFrom: "22:30",
+  fallbackSunrise: "09:00", fallbackSunset: "18:00",
+  morning: ["music", "film", "winddown"],
+  evening: ["film", "music", "winddown"],
+  late: ["winddown", "music", "film"]
+};
+const hourIds = (ms, hour, scenes) => L.scenesForHour(scenes || hourScenes, hour === undefined ? hourRules : hour, ms).map(s => s.id);
+const localAt = (h, m, day) => new Date(2026, 10, day || 14, h, m).getTime();
+
+t("hourBand: late after lateFrom, morning after sunrise, evening after sunset, else day", () => {
+  const noon = localAt(12, 0);
+  const sun = L.sunDay(new Date(noon));
+  assert.strictEqual(L.hourBand(localAt(23, 0), hourRules), "late");
+  assert.strictEqual(L.hourBand(localAt(22, 30), hourRules), "late");
+  if (sun.rise !== null && sun.rise < localAt(12, 0)) {
+    assert.strictEqual(L.hourBand(sun.rise, hourRules), "morning");
+    assert.strictEqual(L.hourBand(sun.rise - 60000, hourRules), "late");
+  }
+  if (sun.set !== null && sun.set > localAt(12, 0) && sun.set < localAt(22, 30)) {
+    assert.strictEqual(L.hourBand(sun.set, hourRules), "evening");
+    assert.strictEqual(L.hourBand(sun.set - 60000, hourRules), "day");
+    assert.strictEqual(L.hourBand(localAt(22, 29), hourRules), "evening");
+  }
+  if (sun.set === null || localAt(12, 0) < sun.set) {
+    assert.strictEqual(L.hourBand(localAt(12, 0), hourRules), "day");
+  }
+  assert.strictEqual(L.hourBand(noon, null), null);
+  assert.strictEqual(L.hourBand(noon, { lateFrom: "22:30" }), null);
+  assert.strictEqual(L.hourBand(noon, { morningUntil: "12:00", lateFrom: "25:00" }), null);
+});
+
+t("scenesForHour: only the scenes change order, and only by the hour's list", () => {
+  const noon = localAt(12, 0);
+  const sun = L.sunDay(new Date(noon));
+  assert.deepStrictEqual(hourIds(localAt(23, 0)), ["winddown", "music", "film"]);
+  assert.deepStrictEqual(hourIds(localAt(12, 0)), ["film", "music", "winddown"]);
+  if (sun.rise !== null && sun.rise < localAt(12, 0)) {
+    assert.deepStrictEqual(hourIds(sun.rise), ["music", "film", "winddown"]);
+  }
+  if (sun.set !== null && sun.set > localAt(12, 0) && sun.set < localAt(22, 30)) {
+    assert.deepStrictEqual(hourIds(sun.set + 60000), ["film", "music", "winddown"]);
+  }
+  const original = hourScenes.slice();
+  L.scenesForHour(hourScenes, hourRules, localAt(23, 0));
+  assert.deepStrictEqual(hourScenes, original);
+  assert.deepStrictEqual(hourIds(localAt(23, 0), null), ["film", "music", "winddown"]);
+  assert.deepStrictEqual(L.scenesForHour(hourScenes, { lateFrom: "nope" }, localAt(23, 0)).map(s => s.id),
+    ["film", "music", "winddown"]);
+  const extra = hourScenes.concat([{ id: "radio" }]);
+  assert.deepStrictEqual(hourIds(localAt(23, 0), hourRules, extra), ["winddown", "music", "film", "radio"]);
+  assert.deepStrictEqual(hourIds(localAt(23, 0), Object.assign({}, hourRules, { late: ["winddown", "missing", "film"] })),
+    ["winddown", "film", "music"]);
+});
+
+t("hourBand: polar day or night uses the fallback clock hours", () => {
+  const polar = { lat: 80, lon: 0 };
+  const winterNoon = new Date(2026, 11, 21, 12, 0).getTime();
+  const summerNoon = new Date(2026, 5, 21, 12, 0).getTime();
+  assert.strictEqual(L.sunDay(new Date(winterNoon), polar).rise, null);
+  assert.strictEqual(L.sunDay(new Date(summerNoon), polar).set, null);
+  const polarHour = Object.assign({}, hourRules, { fallbackSunrise: "09:00", fallbackSunset: "18:00" });
+  const at = (month, day, h, m) => new Date(2026, month, day, h, m).getTime();
+  // Fallbacks are local clock hours, same as lateFrom. Polar night in
+  // December and polar day in June both take those stand-in times.
+  assert.strictEqual(L.hourBand(at(11, 21, 8, 0), polarHour, polar), "late");
+  assert.strictEqual(L.hourBand(at(11, 21, 10, 0), polarHour, polar), "morning");
+  assert.strictEqual(L.hourBand(at(11, 21, 19, 0), polarHour, polar), "evening");
+  assert.strictEqual(L.hourBand(at(11, 21, 23, 0), polarHour, polar), "late");
+  assert.strictEqual(L.hourBand(at(5, 21, 10, 0), polarHour, polar), "morning");
+  assert.strictEqual(L.hourBand(at(5, 21, 19, 0), polarHour, polar), "evening");
+});
+
+t("the shipped config: hour rules name scenes that exist, and day keeps config order", () => {
+  const c = global.window.IMPETUS_CONFIG;
+  assert.ok(c.hour);
+  ["morning", "evening", "late"].forEach(band => {
+    assert.ok(Array.isArray(c.hour[band]) && c.hour[band].length, band);
+    c.hour[band].forEach(id => assert.ok(c.scenes.some(s => s.id === id), band + " " + id));
+  });
+  assert.deepStrictEqual(c.hour.evening, c.scenes.map(s => s.id));
+  assert.strictEqual(c.hour.lateFrom, c.bedtime.at);
+  const ids = L.scenesForHour(c.scenes, c.hour, localAt(15, 0)).map(s => s.id);
+  const sun = L.sunDay(new Date(localAt(15, 0)));
+  if (sun.set === null || localAt(15, 0) < sun.set) assert.deepStrictEqual(ids, c.scenes.map(s => s.id));
+  assert.deepStrictEqual(L.scenesForHour(c.scenes, c.hour, localAt(23, 0)).map(s => s.id), c.hour.late);
+});
+
 t("phoneBody: key lines and word lines, nothing unsafe", () => {
   assert.strictEqual(L.phoneBody({ op: "do", t: "ab12" }, ["scene", "off"]), "op=do\nt=ab12\nw=scene\nw=off\n");
   assert.strictEqual(L.phoneBody({ op: "hello", t: "" }, []), "op=hello\n");

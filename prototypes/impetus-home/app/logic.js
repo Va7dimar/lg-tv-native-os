@@ -272,6 +272,79 @@
     return Math.floor(left / 60) + ":" + pad2(left % 60);
   }
 
+  // ---- The control room follows the hour (#8) ----
+
+  // "22:30" -> minutes from local midnight, or null when malformed.
+  function parseHm(at) {
+    var m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(at || ""));
+    if (!m) return null;
+    return Number(m[1]) * 60 + Number(m[2]);
+  }
+
+  function localAt(nowMs, hm) {
+    var mins = parseHm(hm);
+    if (mins === null) return null;
+    var d = new Date(nowMs);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(mins / 60), mins % 60).getTime();
+  }
+
+  // Sunrise or sunset of the local day of nowMs. When the sun does not rise
+  // or set, the fallback clock hour on that same local day stands in.
+  function sunOrFallback(nowMs, which, fallbackHm, loc) {
+    var day = sunDay(new Date(nowMs), loc);
+    var t = which === "rise" ? day.rise : day.set;
+    if (t !== null) return t;
+    return localAt(nowMs, fallbackHm);
+  }
+
+  // Which band the control room is in: "late", "morning", "evening" or "day".
+  // Late runs from lateFrom until the next sunrise (across midnight). Morning
+  // runs from sunrise until morningUntil. Evening runs from sunset until
+  // lateFrom. Anything else is day, which keeps config.scenes order.
+  // null when the hour rules are missing or malformed.
+  function hourBand(nowMs, hour, loc) {
+    if (!hour) return null;
+    var lateFrom = localAt(nowMs, hour.lateFrom);
+    var morningUntil = localAt(nowMs, hour.morningUntil);
+    if (lateFrom === null || morningUntil === null) return null;
+    var rise = sunOrFallback(nowMs, "rise", hour.fallbackSunrise || "09:00", loc);
+    var set = sunOrFallback(nowMs, "set", hour.fallbackSunset || "18:00", loc);
+    if (rise === null || set === null) return null;
+    if (nowMs >= lateFrom || nowMs < rise) return "late";
+    if (nowMs >= rise && nowMs < morningUntil) return "morning";
+    if (nowMs >= set && nowMs < lateFrom) return "evening";
+    return "day";
+  }
+
+  function orderByIds(scenes, ids) {
+    var list = scenes || [], byId = {}, used = {}, out = [], i, s, id;
+    if (!ids || !ids.length) return list.slice();
+    for (i = 0; i < list.length; i++) {
+      s = list[i];
+      if (s && s.id) byId[s.id] = s;
+    }
+    for (i = 0; i < ids.length; i++) {
+      id = ids[i];
+      if (byId[id] && !used[id]) { out.push(byId[id]); used[id] = true; }
+    }
+    for (i = 0; i < list.length; i++) {
+      s = list[i];
+      if (s && s.id && !used[s.id]) { out.push(s); used[s.id] = true; }
+    }
+    return out;
+  }
+
+  // The scenes in this hour's order. Day, a missing hour entry, or a
+  // malformed one keeps the list as config.js wrote it. The input is not
+  // changed. Unknown ids in a band's list are skipped; scenes the band
+  // does not name stay after the named ones, in their original order.
+  function scenesForHour(scenes, hour, nowMs, loc) {
+    var list = (scenes || []).slice();
+    var band = hourBand(nowMs, hour, loc);
+    if (!band || band === "day" || !hour[band]) return list;
+    return orderByIds(list, hour[band]);
+  }
+
   // ---- The bedtime nudge (#24) ----
 
   var BED_WINDOW = 10800; // the keeper still asks this long after the hour
@@ -879,6 +952,7 @@
     parseLaunchParams: parseLaunchParams, ctlCommand: ctlCommand, parseKv: parseKv,
     parseSections: parseSections, parseCaps: parseCaps, sceneWords: sceneWords,
     sceneLine: sceneLine, shieldText: shieldText, shieldLine: shieldLine, countdown: countdown,
+    hourBand: hourBand, scenesForHour: scenesForHour,
     nextBedtime: nextBedtime, bedtimeWords: bedtimeWords,
     parseStill: parseStill, stillAge: stillAge,
     parseNetstat: parseNetstat, parseNslookup: parseNslookup, ownerOf: ownerOf,

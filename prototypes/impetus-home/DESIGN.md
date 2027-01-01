@@ -76,6 +76,15 @@ something an Apple TV home screen does not: set the room, not only open apps.
   wall with a steady quiet halo and a state line in data figures (`ON · UNTIL
   09:54`, `ON · SLEEPS 23:40`). Pressing a latched key turns the scene off and
   puts the TV back as it was. One scene at a time.
+- **The hour** (issue #8): only the SCENES column follows the hour, by a
+  rule in `config.js`. APPLE TV, SHORTCUTS, APPS and the doors stay where
+  they are, and APPLE TV keeps first focus, so OK still goes to HDMI 2.
+  From sunset until `lateFrom` (22:30, the bedtime hour) FILM NIGHT sits
+  first. From `lateFrom` until sunrise WIND DOWN sits first. From sunrise
+  until `morningUntil` (12:00) MUSIC sits first, the lighter morning set.
+  The rest of the day keeps the order in `config.js`. The order is chosen
+  when the control room opens and stays for that visit. The phone remote
+  uses the same order. Learned order from a day timeline is still #6.
 - **SHIELD**: under the scenes, read only: the count of blocked calls in data
   figures, or `OFF`.
 - **ENGINE ROOM**: the last key in the column, a door.
@@ -508,8 +517,10 @@ launcher, and the side-feature connections panel held the second-best spot.
   panel.
 - Icelandic labels (owner: English names).
 - Parked as issues, not built: your TV day (a timeline), remote keys as direct
-  doors, the room learning the hour, aurora and weather in the sky, Bluetooth
-  headphones, Apple TV wake and sleep (CEC), Apple TV app control (pyatv).
+  doors, the room learning the hour from that timeline, aurora and weather in
+  the sky, Bluetooth headphones, Apple TV wake and sleep (CEC), Apple TV app
+  control (pyatv). The control room already follows the hour by a rule in
+  `config.js` (#8).
 
 ## Music made visible (#22, built host-side 2026-11-15)
 

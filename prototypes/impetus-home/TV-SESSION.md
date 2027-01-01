@@ -132,6 +132,10 @@ Open Impetus from the app list.
   turns the control room over it; BACK or 60 s turns it back.
 - Control room: APPLE TV has focus; SHORTCUTS, APPS, three SCENES, the
   SHIELD count and the ENGINE ROOM door. Arrows move by position.
+- The hour (#8): open the control room after sunset, after 22:30 and after
+  sunrise. APPLE TV still has focus. Only the SCENES column changes order:
+  FILM NIGHT first in the evening, WIND DOWN first late at night, MUSIC
+  first in the morning. SHORTCUTS, APPS and the doors stay put.
 - A scene key or the door that is missing means its probe line was `0`.
 - **Does the page get the still?** The page reads the helper's JPG from the
   exec answer's `stdoutBytes` (base64). If the APPLE TV slab stays plain

@@ -47,6 +47,25 @@ window.IMPETUS_CONFIG = {
       launch: "last", picture: { backlight: 25 }, volumeMax: 12, sleepMinutes: 60 }
   ],
 
+  // The control room follows the hour (#8). Only the SCENES column is
+  // reordered. APPLE TV, SHORTCUTS, APPS and the doors stay where they are,
+  // and APPLE TV keeps first focus, so OK still goes to HDMI 2. Drop this
+  // entry to keep the scenes order above all day.
+  //   morningUntil     clock hour; morning runs from sunrise until this
+  //   lateFrom         clock hour; late night runs from this until sunrise
+  //   morning/evening/late   scene ids, first to last
+  // When the sun does not rise or set, fallbackSunrise and fallbackSunset
+  // stand in for those times.
+  hour: {
+    morningUntil: "12:00",
+    lateFrom: "22:30",
+    fallbackSunrise: "09:00",
+    fallbackSunset: "18:00",
+    morning: ["music", "film", "winddown"],
+    evening: ["film", "music", "winddown"],
+    late: ["winddown", "music", "film"]
+  },
+
   // The bedtime nudge: at this hour, if the TV is on and no scene runs, a
   // quiet card offers the scene named here. Left alone for a minute, the
   // picture goes back to what was on and its backlight steps down by
